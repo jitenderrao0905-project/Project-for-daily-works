@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudySprint | Student Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#101027,#19143d,#102b42);
+ color:white;min-height:100vh;padding:20px;
+ transition:.3s;
+}
+body.light{background:#edf0ff;color:#202044}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:15px;
+ max-width:1100px;margin:15px auto 35px;
+}
+.logo{font-size:25px;font-weight:800;color:#a994ff}
+button{
+ border:0;padding:11px 16px;border-radius:10px;
+ cursor:pointer;font-weight:bold;background:#795cff;color:white;
+}
+.container{max-width:1100px;margin:auto}
+.hero{
+ padding:30px;border-radius:22px;
+ background:linear-gradient(120deg,#6349d8,#2676a9);
+ margin-bottom:22px;box-shadow:0 12px 35px #0004;
+}
+.hero h1{font-size:32px;margin-bottom:10px}
+.hero p{opacity:.9;line-height:1.6}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:18px;
+}
+.card{
+ background:#ffffff12;border:1px solid #ffffff20;
+ border-radius:18px;padding:22px;
+ backdrop-filter:blur(12px);
+}
+.light .card{background:#ffffff;border-color:#ddd}
+.card h2{font-size:19px;margin-bottom:18px}
+input{
+ padding:13px;border-radius:9px;border:1px solid #aaa;
+ width:100%;background:#ffffff12;color:inherit;
+ outline:none;margin-bottom:10px;
+}
+input::placeholder{color:#aaa}
+.task{display:flex;align-items:center;gap:10px;
+ padding:12px;margin-top:9px;background:#ffffff12;
+ border-radius:10px;overflow-wrap:anywhere}
+.task input{width:auto;margin:0}
+.task span{flex:1}
+.done{text-decoration:line-through;opacity:.5}
+.delete{background:#e14b65;padding:7px 10px}
+.timer{text-align:center;padding:15px}
+#clock{font-size:49px;font-weight:bold;margin:15px}
+.timer button{margin:5px}
+.progress{
+ background:#ffffff25;height:12px;border-radius:20px;
+ overflow:hidden;margin:14px 0;
+}
+#bar{height:100%;width:0;background:#8dffb1;transition:.3s}
+.stat{font-size:28px;font-weight:bold;color:#a994ff}
+footer{text-align:center;padding:30px;opacity:.6}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ .hero h1{font-size:25px}
+ body{padding:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">⚡ StudySprint</div>
+ <button onclick="toggleTheme()">🌙 Theme</button>
+</header>
+
+<main class="container">
+
+<section class="hero">
+ <h1 id="greeting">Welcome, Student! 👋</h1>
+ <p>Your future is created by what you do today.
+ Let's make today's study session productive!</p>
+</section>
+
+<div class="grid">
+
+<section class="card">
+ <h2>📚 My Daily Tasks</h2>
+ <input id="taskInput" placeholder="Enter your study task..."
+ onkeydown="if(event.key==='Enter')addTask()">
+ <button onclick="addTask()">+ Add Task</button>
+ <div id="tasks"></div>
+</section>
+
+<section class="card timer">
+ <h2>⏳ Focus Timer</h2>
+ <div id="clock">25:00</div>
+ <p id="timerStatus">Ready to focus?</p><br>
+ <button onclick="startTimer()">▶ Start</button>
+ <button onclick="pauseTimer()">⏸ Pause</button>
+ <button onclick="resetTimer()">↻ Reset</button>
+</section>
+
+<section class="card">
+ <h2>📊 Your Progress</h2>
+ <p>Completed tasks</p>
+ <div class="stat" id="completed">0</div>
+ <p>Remaining tasks: <b id="remaining">0</b></p>
+ <div class="progress"><div id="bar"></div></div>
+ <p id="percentage">0% completed</p>
+</section>
+
+<section class="card">
+ <h2>💡 Daily Motivation</h2>
+ <h3 id="quote">Believe in yourself!</h3>
+ <br>
+ <button onclick="newQuote()">New Motivation ✨</button>
+</section>
+
+</div>
+</main>
+
+<footer>Made with ❤️ for students | StudySprint 2026</footer>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("studyTasks")||"[]");
+let seconds=1500;
+let interval=null;
+
+const quotes=[
+ "Small steps every day create big results.",
+ "Your hard work will build your future.",
+ "Dream big. Start small. Act now.",
+ "Consistency is the key to success.",
+ "Believe in your journey. Keep learning!",
+ "Every expert was once a beginner."
+];
+
+function save(){
+ localStorage.setItem("studyTasks",JSON.stringify(tasks));
+ render();
+}
+
+function addTask(){
+ let input=document.getElementById("taskInput");
+ let value=input.value.trim();
+ if(!value)return;
+ tasks.push({text:value,done:false});
+ input.value="";
+ save();
+}
+
+function toggleTask(index){
+ tasks[index].done=!tasks[index].done;
+ save();
+}
+
+function deleteTask(index){
+ tasks.splice(index,1);
+ save();
+}
+
+function render(){
+ let list=document.getElementById("tasks");
+ list.innerHTML="";
+ tasks.forEach((task,i)=>{
+  let div=document.createElement("div");
+  div.className="task";
+  let check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=task.done;
+  check.onchange=()=>toggleTask(i);
+  let span=document.createElement("span");
+  span.textContent=task.text;
+  if(task.done)span.className="done";
+  let del=document.createElement("button");
+  del.textContent="✕";
+  del.className="delete";
+  del.onclick=()=>deleteTask(i);
+  div.append(check,span,del);
+  list.appendChild(div);
+ });
+ let completed=tasks.filter(t=>t.done).length;
+ let total=tasks.length;
+ let percent=total?Math.round(completed/total*100):0;
+ document.getElementById("completed").textContent=completed;
+ document.getElementById("remaining").textContent=total-completed;
+ document.getElementById("bar").style.width=percent+"%";
+ document.getElementById("percentage").textContent=percent+"% completed";
+}
+
+function displayTime(){
+ let min=Math.floor(seconds/60);
+ let sec=seconds%60;
+ document.getElementById("clock").textContent=
+ String(min).padStart(2,"0")+":"+
+ String(sec).padStart(2,"0");
+}
+
+function startTimer(){
+ if(interval)return;
+ document.getElementById("timerStatus").textContent="Stay focused! 🔥";
+ interval=setInterval(()=>{
+  if(seconds>0){
+   seconds--;
+   displayTime();
+  }else{
+   pauseTimer();
+   document.getElementById("timerStatus").textContent="Session complete! 🎉";
+   alert("Great work! Your focus session is complete.");
+  }
+ },1000);
+}
+
+function pauseTimer(){
+ clearInterval(interval);
+ interval=null;
+ document.getElementById("timerStatus").textContent="Timer paused.";
+}
+
+function resetTimer(){
+ pauseTimer();
+ seconds=1500;
+ displayTime();
+ document.getElementById("timerStatus").textContent="Ready to focus?";
+}
+
+function newQuote(){
+ document.getElementById("quote").textContent=
+ quotes[Math.floor(Math.random()*quotes.length)];
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("light");
+}
+
+let hour=new Date().getHours();
+document.getElementById("greeting").textContent=
+ (hour<12?"Good Morning":hour<17?"Good Afternoon":"Good Evening")
+ +"! 👋";
+
+render();
+displayTime();
+newQuote();
+</script>
+</body>
+</html>
